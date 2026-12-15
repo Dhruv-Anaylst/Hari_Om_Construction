@@ -31,7 +31,7 @@
       '<nav class="footer-column" aria-label="Services links"><h2>Services</h2><a href="services.html">Our services</a><a href="projects.html">Project scopes</a><a href="gallery.html">Project gallery</a></nav>' +
       '<div class="footer-column footer-contact-column"><h2>Contact</h2><a href="contact.html">Talk to our team</a><p>Shop No-17, Pocket-18,<br>Sector-24, Rohini,<br>Delhi-110085</p><a href="https://tools.hariomconstruction.in" target="_blank" rel="noopener">Office tools ↗</a></div>' +
       '</div><div class="footer-bottom"><span>© <span data-current-year></span> Hari Om Construction. All rights reserved.</span><span>Delhi · India</span></div>' +
-      '<p class="footer-credit">Website developed and maintained by Hari Om Projects in collaboration with Dhruv Agnihotri.</p>';
+      '<p class="footer-credit">Website developed and maintained by Hari Om Projects ft. Dhruv Agnihotri.</p>';
   }
 
   var menuButton = document.querySelector(".menu-toggle");
@@ -66,4 +66,3 @@
     });
   });
 })();
-
