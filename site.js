@@ -18,7 +18,8 @@
       '<button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>' +
       '<nav class="main-nav" aria-label="Main navigation">' + navigation.map(function (item) {
         return '<a href="' + item[1] + '"' + (page === item[2] ? ' aria-current="page"' : '') + '>' + item[0] + '</a>';
-      }).join("") + '</nav><a class="nav-cta" href="contact.html">Discuss a project <span aria-hidden="true">↗</span></a>';
+      }).join("") + '</nav><a class="nav-cta" href="contact.html">Discuss a project <span aria-hidden="true">↗</span></a>' +
+      '<button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark mode</span></button>';
   }
 
   if (footer) {
@@ -65,3 +66,4 @@
     });
   });
 })();
+
