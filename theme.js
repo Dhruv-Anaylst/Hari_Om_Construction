@@ -6,6 +6,7 @@
   function applyTheme(theme, save) {
     var dark = theme === "dark";
     root.setAttribute("data-theme", dark ? "dark" : "light");
+    if (document.body) document.body.setAttribute("data-theme", dark ? "dark" : "light");
     if (themeColor) themeColor.setAttribute("content", dark ? "#111b24" : "#fffaf5");
 
     var toggle = document.querySelector(".theme-toggle");
@@ -37,4 +38,3 @@
     applyTheme(root.getAttribute("data-theme"), false);
   });
 })();
-
