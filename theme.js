@@ -24,8 +24,8 @@
     }
   }
 
-  var savedTheme = "light";
-  try { savedTheme = localStorage.getItem(storageKey) || "light"; } catch (error) {}
+  var savedTheme = "dark";
+  try { savedTheme = localStorage.getItem(storageKey) || "dark"; } catch (error) {}
   applyTheme(savedTheme, false);
 
   document.addEventListener("click", function (event) {
