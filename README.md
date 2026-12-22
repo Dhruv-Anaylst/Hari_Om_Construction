@@ -1,60 +1,185 @@
 # Hari Om Construction
 
+Source repository for the Hari Om Construction public website, private office workspace, and optional reminder service.
+
+The repository contains three connected applications. The public website is static. The office workspace is a separate Cloudflare Pages application behind Cloudflare Access and uses Cloudflare D1 for shared data. A scheduled Cloudflare Worker can send reminders when its delivery providers are configured.
+
 [Company website](https://hariomconstruction.in/) · [Office workspace](https://tools.hariomconstruction.in/) (sign-in required) · [Reminder setup](./office-reminder-worker/README.md)
 
-I built and maintain two web applications for **Hari Om Construction**, a Delhi-based pipeline contractor. Clients use the public website to discuss new work. Staff use the private workspace to prepare estimates, record site progress and track payments by project.
+## Live services
 
-## What I built
+| Service | Address | Source directory | Access |
+| --- | --- | --- | --- |
+| Public company website | [hariomconstruction.in](https://hariomconstruction.in) | Repository root | Public |
+| Office workspace | [tools.hariomconstruction.in](https://tools.hariomconstruction.in) | `office/` | Cloudflare Access |
+| Office reminders | Scheduled Worker | `office-reminder-worker/` | Runs on its configured schedule |
 
-| Area | Workflow |
-| --- | --- |
-| Public website | Explore pipeline and City Gas Distribution services. Review a prefilled project or job enquiry in WhatsApp before sending it. |
-| [Estimating](./office/office.js) | Set a project budget and build an itemised estimate from quantities and rates. Add GST if applicable, then print or save as PDF. |
-| Site operations | Log daily progress, attach site photos, record attendance and [track materials](./office/operations.js) received and issued. |
-| Procurement and billing | Track suppliers, purchase orders, expenses and invoices. Record payments and export project figures to CSV. |
-| PDF Studio | Merge files, extract page ranges, rotate pages and add text stamps directly in the browser. |
+## Public website
 
-## How the monthly report works
+The company website is built with HTML, CSS, and browser JavaScript. It presents:
 
-The [project cost and cash report](./office/business.js) groups billing by invoice date and collections by payment date. Here’s how a single **₹75,000** invoice issued on 28 March and paid on 4 April appears in the report.
+- **Home** — company introduction, service overview, and contact links.
+- **About** — company profile, principles, and working approach.
+- **Services** — pipeline construction, City Gas Distribution, skilled manpower, operations and maintenance, and project coordination.
+- **Project scopes** — types of work and a project delivery flow.
+- **Quality and safety** — the company’s quality, safety, and environmental approach.
+- **Gallery** — representative pipeline photographs with source credits.
+- **Careers** — a way to start a career enquiry.
+- **Contact** — office details and a project enquiry.
+
+Contact and careers forms open a pre-filled WhatsApp message for the visitor. They do not submit enquiries to a website database. Dark mode is the default; visitors can switch to light mode, and their choice is saved in the browser.
+
+Gallery photographs are illustrative stock images, not a verified Hari Om project portfolio. Their Pexels credits appear on the gallery page. Replace them with company-approved photographs and descriptions before presenting any image as Hari Om work.
+
+## Office workspace
+
+The office application is a separate browser-based workspace:
+
+- **Projects and estimates** — project register, estimates, tax totals, and printable estimate documents.
+- **Site operations** — site diary, attendance, expenses, tasks and follow-ups, documents, materials and stock, and construction calculators.
+- **Business records** — suppliers and purchase orders, invoices and payments, labour timesheets, equipment and compliance reminders, and project cost reports.
+- **Utilities** — CSV exports, downloadable JSON workspace backup, PDF Studio, and links to official portals.
+
+### Monthly project cost report
+
+The project cost and cash report groups invoices by invoice date and collections by the date a payment is recorded. For example, a ₹75,000 invoice issued on 28 March and paid on 4 April is reported like this:
 
 | Reporting month | Amount billed | Cash collected |
 | --- | ---: | ---: |
 | March | ₹75,000 | ₹0 |
 | April | ₹0 | ₹75,000 |
 
-**Outstanding** shows the current total of unpaid invoices across all months. Once the team records the payment, this invoice drops out of that total. The report also lists expenses, estimated wages and purchase orders separately.
+Outstanding is the current total of unpaid invoices. When the payment is recorded, that invoice no longer contributes to the outstanding balance. The report also shows expenses, estimated wages, and purchase orders as separate figures; these categories are not combined with invoiced revenue or collections.
 
-## Architecture
+PDF Studio can merge selected PDFs, rotate pages, extract page ranges, and apply a text stamp. PDF files are handled in the browser and the edited file is downloaded to the user’s device. The current tool does not perform OCR; password-protected files may not open.
 
-I built both front ends with **HTML, CSS and vanilla JavaScript**. Two Cloudflare Pages projects deploy from `main`. The public site uses the repository root. The `hari-om-office-tools` project serves [`office/`](./office/) at `tools.hariomconstruction.in`. `office.hariomconstruction.in` remains reserved for Nextcloud.
+## Reminder Worker
 
-| Component | Implementation |
-| --- | --- |
-| [Public site](./site.js) | Handles mobile navigation and WhatsApp forms. The [theme switcher](./theme.js) remembers the visitor’s preference. |
-| [Office sync](./office/sync.js) | Saves changes in browser storage, queues updates by section and retries interrupted syncs. |
-| [Office API](./office/functions/api/) | Cloudflare Pages Functions verify the user’s Cloudflare Access identity and store records and site photos in [D1](./office/migrations/0001_office.sql). |
-| [PDF Studio](./office/pdf.js) | Loads `pdf-lib` on demand and processes selected PDFs on the device. |
-| [Reminder Worker](./office-reminder-worker/worker.js) | Checks deadlines daily at **9:00 am IST** and records successful deliveries in D1 to prevent repeat digests. |
+The Worker reads upcoming tasks, purchase order deliveries, invoice due dates, equipment servicing, and compliance renewals from the office workspace. Its cron schedule is 03:30 UTC, or 09:00 India Standard Time.
 
-The Worker combines upcoming and overdue tasks, deliveries, invoice payments, equipment servicing and compliance renewals into one digest. Delivery requires at least one item, an enabled channel and the corresponding email or WhatsApp credentials.
+It sends an email or WhatsApp digest only when the matching workspace preference is enabled and the required provider secrets are configured. Successful sends are logged by date and channel to prevent duplicate daily digests. Without provider configuration, it sends nothing.
 
-## Run locally
+## Architecture and data flow
 
-Both front ends run without a build step or package installation.
+~~~mermaid
+flowchart LR
+    Visitor[Public visitor] --> PublicSite[Static company website]
+    PublicSite --> Pages[Cloudflare Pages]
+    OfficeUser[Approved office user] --> Access[Cloudflare Access]
+    Access --> OfficeUI[Office workspace]
+    OfficeUI --> Local[Browser local storage]
+    OfficeUI --> API[Cloudflare Pages Functions]
+    API --> D1[(Cloudflare D1)]
+    Worker[Scheduled reminder Worker] --> D1
+    Worker --> Email[Email provider]
+    Worker --> WhatsApp[WhatsApp Cloud API]
+~~~
 
-```sh
-git clone https://github.com/Dhruv-Anaylst/Hari_Om_Construction.git
-cd Hari_Om_Construction
-```
+Cloudflare Access protects the office hostname. The Pages Functions also verify the Access JWT before accepting workspace or photo requests. The verifier checks the issuer, audience, signing key, token time limits, and approved office identity. The API performs its own check; the user interface is not the security boundary.
 
-- **Website** — Open `index.html` in a browser. Try the mobile menu, switch themes or preview an enquiry in WhatsApp.
-- **Office** — Open `office/index.html` directly for a local preview. Create a sample project, add an estimate and check the GST total in print preview.
+The Pages Functions expose these application endpoints:
 
-Local office records stay in the browser. Cloud sync and photo uploads require the office API, Cloudflare Access and the [D1 database binding](./office/wrangler.toml). The reminder Worker requires a separate deployment.
+- `GET /api/state` reads the approved user’s saved workspace sections.
+- `PUT /api/state` writes one validated section. Only `workspace`, `operations`, and `business` are accepted, with a maximum section payload of 850,000 bytes.
+- `POST /api/photos` stores a site-report image in D1. JPEG, PNG, and WebP files are accepted up to 350 KB.
+- `GET /api/photos?id=…` returns a photo only after the same user check.
 
-## Credits
+The office Pages project binds the database as `DB`. Its schema is in `office/migrations/0001_office.sql`.
 
-Developed and maintained by **[Dhruv Agnihotri](https://github.com/Dhruv-Anaylst)** with **Hari Om Projects**.
+### Storage and synchronization
 
-The [gallery](./gallery.html) illustrates pipeline work with stock photographs by Sergei Starostin and Asep Fajar Sasmita, licensed through Pexels.
+The browser keeps a local copy of workspace data in local storage so the interface can continue working when the network is unavailable. Online, `office/sync.js` loads and saves shared sections through the Pages API. It checks for remote changes every 20 seconds and retries queued local changes. Site-report photos are stored through the photo API.
+
+D1 stores one JSON snapshot per user and section, rather than one database row per project, invoice, or attendance entry. Updates replace a section snapshot and increment its version. If two devices edit the same section before either receives the other’s update, the last successful save can replace the other device’s changes. Download a JSON backup before substantial edits, and avoid editing the same section on multiple devices at the same time.
+
+Local browser storage is not a substitute for the shared database or a downloaded backup. Signing out of Cloudflare Access does not remove the browser’s local copy. Use a private browser profile on shared computers and clear its site data when you finish.
+
+### PDF processing and external services
+
+PDF Studio loads the pinned `pdf-lib` browser library from jsDelivr when a PDF action is selected. The PDF file is processed in the browser and is not uploaded to the workspace API. The company website also loads fonts from Google Fonts.
+
+The optional reminder Worker sends through Resend and the WhatsApp Cloud API. Provider credentials belong in Cloudflare Worker secrets, never in source files, browser fields, or workspace records.
+
+## Repository layout
+
+~~~text
+.
+├── index.html, about.html, services.html, ...
+├── styles.css                 Public-site layouts, responsive styles, and themes
+├── site.js                    Shared public header, footer, and enquiry behavior
+├── theme.js                   Saved dark/light theme preference
+├── images/                    Website and credited gallery images
+├── office/
+│   ├── index.html             Office workspace entry point
+│   ├── office.css             Workspace layout and interface styles
+│   ├── office.js              Projects, estimates, diary, and core workspace
+│   ├── operations.js          Site operations, stock, documents, calculators
+│   ├── business.js            Procurement, invoices, timesheets, assets, reports
+│   ├── pdf.js                 Browser-based PDF Studio
+│   ├── sync.js                Local cache, D1 sync, and photo requests
+│   ├── functions/             Access-checked Pages API functions
+│   ├── migrations/            D1 schema migrations
+│   └── wrangler.toml          Office Pages and D1 binding configuration
+└── office-reminder-worker/
+    ├── worker.js              Scheduled reminder digest
+    ├── wrangler.toml          Cron and D1 binding configuration
+    └── README.md              Provider setup and secret names
+~~~
+
+The public site and office app intentionally have separate styles and entry points. Each Cloudflare Pages project uses a different root directory while reading from this repository.
+
+The `office.hariomconstruction.in` hostname is reserved for Nextcloud; the office workspace is published at `tools.hariomconstruction.in`.
+
+## Local preview
+
+No package installation or build step is required for the static pages. From the repository root, start Python’s built-in HTTP server:
+
+~~~powershell
+py -m http.server 8000
+~~~
+
+Open the public site at `http://localhost:8000/` and the office interface at `http://localhost:8000/office/`.
+
+A static local server does not provide Cloudflare Access, Pages Functions, D1, or the scheduled Worker. The office interface can be reviewed locally, but shared cloud sync, protected photo storage, and reminders require their Cloudflare services. Local browser data remains separate from production data.
+
+PDF editing also needs an internet connection to load the library from jsDelivr.
+
+## Deployment model
+
+Cloudflare Pages is connected to the GitHub repository. A push to `main` can trigger separate builds for:
+
+1. **Public site** — repository root, served at `hariomconstruction.in`.
+2. **Office workspace** — `office/` as the Pages project root, served at `tools.hariomconstruction.in`. Pages Functions use the `DB` D1 binding in `office/wrangler.toml`.
+3. **Reminder Worker** — deployed separately from `office-reminder-worker/`. Its configuration defines the daily cron and the same D1 database binding.
+
+Before the office API is used in a new environment, configure the D1 binding and apply the migrations in `office/migrations/`. Keep the Cloudflare Access policy aligned with the office identity accepted by the API verifier. The Worker needs provider secrets and enabled recipient preferences before it can send a digest.
+
+The website source is static, so there is no application build command. Cloudflare Pages handles the Pages Functions in the office project.
+
+## Reminder provider configuration
+
+The Worker reads the recipient and enabled channels from workspace preferences. Configure credentials only in the Cloudflare Worker’s secret settings:
+
+| Channel | Required secrets | Notes |
+| --- | --- | --- |
+| Email | `RESEND_API_KEY`, `REMINDER_FROM_EMAIL` | Verify the sender address with Resend. |
+| WhatsApp | `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME` | The approved utility template must accept one body text variable. |
+| WhatsApp optional settings | `WHATSAPP_LANGUAGE`, `WHATSAPP_API_VERSION` | Defaults are `en_US` and `v27.0`. |
+
+See [office-reminder-worker/README.md](office-reminder-worker/README.md) for the Worker-specific setup notes.
+
+## Maintenance and contribution notes
+
+- Keep page titles, descriptions, navigation, and sitemap entries aligned when adding or renaming a public route.
+- When changing a shared stylesheet or script, update its cache-busting query version in the HTML pages that load it.
+- Preserve the dark-by-default theme, mobile navigation behavior, and visible keyboard focus styles.
+- Keep gallery credits next to photographs; do not label stock imagery as company project work.
+- Add D1 schema changes as a new migration. Do not make production data changes as part of a UI-only change.
+- Do not commit client or employee records, workspace exports, tokens, or provider secrets.
+- Review the public site and office interface at desktop and mobile widths after layout changes.
+
+There is no package-managed build or automated test suite in this repository. Check affected pages and navigation with a browser smoke review. For the office workspace, use only empty or unsaved examples during review; do not create, change, or delete real office records.
+
+## Third-party assets and licensing
+
+There is no repository-wide code license. Public visibility on GitHub does not itself grant permission to reuse the site’s code. Third-party assets remain subject to their own licenses. The current gallery has three Pexels photographs: two credited to Sergei Starostin and one to Asep Fajar Sasmita. Keep the gallery credits in place until those images are replaced. Fonts are served by Google Fonts, and the PDF library is served by jsDelivr.
