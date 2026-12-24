@@ -130,12 +130,33 @@ The public site and office app intentionally have separate styles and entry poin
 
 The `office.hariomconstruction.in` hostname is reserved for Nextcloud; the office workspace is published at `tools.hariomconstruction.in`.
 
+## Offline website checks
+
+Run the [public-site checks](.github/tests/test_site.py) from the repository root before pushing a change. Use Python 3.11 or newer. The tests use the standard library and local files only. They do not run JavaScript, contact external sites, submit enquiries, inspect office data or require credentials.
+
+~~~console
+python -I -B .github/tests/test_site.py -v
+~~~
+
+On Windows, use `py -3.11` in place of `python` if needed. [GitHub Actions](.github/workflows/static-site.yml) repeats these checks on pushes and pull requests with read-only repository permissions. The workflow has no deployment step. A connected Pages build can start independently of the checks.
+
+| Change | What the tests check | What to verify manually |
+| --- | --- | --- |
+| Add or rename a page | The eight public routes match the sitemap. Shared menu destinations and active-page keys match the HTML. | Open the new route directly and use both the menu and footer to reach it. |
+| Edit content or forms | Local HTML links, fragment IDs, image references, gallery alt text, headings, page titles and wrapped field labels. | Check keyboard focus, image descriptions and the enquiry flow. Use fictional entries and stop before sending. |
+| Update shared assets | Each stylesheet or script has a consistent, nonempty `v` parameter across pages that use it. | Change the version when the file changes. The test cannot detect a stale version repeated on every page. |
+| Change search metadata | Sitemap URLs, modification date format, the sitemap pointer in robots.txt and the office exclusion. | Review page descriptions and update dates only for substantive changes. |
+
+The offline validator reads the literal navigation array in `site.js`. If the menu moves to a different format, update the parser alongside the site. It does not validate external links, rendered layout, runtime behavior or complete accessibility.
+
+**404 review** — The error page uses relative paths for its home link, stylesheet and theme script. Check both a single missing route and a nested path such as `/missing/page` in a preview environment. If the host preserves the nested URL, the browser can resolve these links under `/missing/`. The local file check only validates paths relative to the repository root.
+
 ## Local preview
 
 No package installation or build step is required for the static pages. From the repository root, start Python’s built-in HTTP server:
 
 ~~~powershell
-py -m http.server 8000
+py -m http.server 8000 --bind 127.0.0.1
 ~~~
 
 Open the public site at `http://localhost:8000/` and the office interface at `http://localhost:8000/office/`.
@@ -178,7 +199,7 @@ See [office-reminder-worker/README.md](office-reminder-worker/README.md) for the
 - Do not commit client or employee records, workspace exports, tokens, or provider secrets.
 - Review the public site and office interface at desktop and mobile widths after layout changes.
 
-There is no package-managed build or automated test suite in this repository. Check affected pages and navigation with a browser smoke review. For the office workspace, use only empty or unsaved examples during review; do not create, change, or delete real office records.
+The static site has no package-managed build. Follow the offline checks with a browser review of affected pages. Review the office workspace separately using only empty or unsaved examples. Leave real office records untouched.
 
 ## Third-party assets and licensing
 
