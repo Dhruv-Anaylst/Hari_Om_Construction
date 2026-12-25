@@ -1,68 +1,168 @@
-(function () {
-  var page = document.body.getAttribute("data-page") || "home";
-  var navigation = [
-    ["Company", "about.html", "about"],
-    ["Services", "services.html", "services"],
-    ["Projects", "projects.html", "projects"],
-    ["Quality & safety", "quality.html", "quality"],
-    ["Gallery", "gallery.html", "gallery"],
-    ["Careers", "careers.html", "careers"],
-    ["Contact", "contact.html", "contact"]
-  ];
-  var mark = '<span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-copy"><strong>HARI OM</strong><small>CONSTRUCTION</small></span>';
-  var header = document.querySelector(".site-header");
-  var footer = document.querySelector(".site-footer");
+(() => {
+  const menu = document.querySelector('.menu-toggle');
+  const nav = document.querySelector('.primary');
+  const company = document.querySelector('.company-menu');
+  const trigger = company.querySelector('summary');
+  const header = document.querySelector('.header');
+  const compact = window.matchMedia('(max-width: 1150px)');
+  const year = document.querySelector('[data-year]');
+  year.textContent = new Date().getFullYear();
 
-  if (header) {
-    header.innerHTML = '<a class="brand" href="index.html" aria-label="Hari Om Construction home">' + mark + '</a>' +
-      '<button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>' +
-      '<nav class="main-nav" aria-label="Main navigation">' + navigation.map(function (item) {
-        return '<a href="' + item[1] + '"' + (page === item[2] ? ' aria-current="page"' : '') + '>' + item[0] + '</a>';
-      }).join("") + '</nav><a class="nav-cta" href="contact.html">Discuss a project <span aria-hidden="true">↗</span></a>' +
-      '<button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark mode</span></button>';
+  function setMenu(open, restore = false) {
+    nav.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', String(open));
+    menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    if (!open) company.open = false;
+    if (restore) menu.focus();
   }
-
-  if (footer) {
-    footer.innerHTML = '<div class="footer-main">' +
-      '<div class="footer-brand-area"><a class="brand footer-brand" href="index.html" aria-label="Hari Om Construction home">' + mark + '</a>' +
-      '<p>Pipeline infrastructure, City Gas Distribution, and dependable field teams for projects across India.</p>' +
-      '<a class="footer-phone" href="tel:+919717022779">+91 97170 22779 ↗</a></div>' +
-      '<nav class="footer-column" aria-label="Company links"><h2>Company</h2><a href="about.html">About us</a><a href="quality.html">Quality &amp; safety</a><a href="careers.html">Careers</a></nav>' +
-      '<nav class="footer-column" aria-label="Services links"><h2>Services</h2><a href="services.html">Our services</a><a href="projects.html">Project scopes</a><a href="gallery.html">Project gallery</a></nav>' +
-      '<div class="footer-column footer-contact-column"><h2>Contact</h2><a href="contact.html">Talk to our team</a><p>Shop No-17, Pocket-18,<br>Sector-24, Rohini,<br>Delhi-110085</p><a href="https://tools.hariomconstruction.in" target="_blank" rel="noopener">Office tools ↗</a></div>' +
-      '</div><div class="footer-bottom"><span>© <span data-current-year></span> Hari Om Construction. All rights reserved.</span><span>Delhi · India</span></div>' +
-      '<p class="footer-credit">Website developed and maintained by Hari Om Projects ft. Dhruv Agnihotri.</p>';
-  }
-
-  var menuButton = document.querySelector(".menu-toggle");
-  var nav = document.querySelector(".main-nav");
-  if (menuButton && nav) {
-    menuButton.addEventListener("click", function () {
-      var open = nav.classList.toggle("open");
-      menuButton.setAttribute("aria-expanded", String(open));
-      menuButton.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
-    });
-    nav.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        nav.classList.remove("open");
-        menuButton.setAttribute("aria-expanded", "false");
-      });
-    });
-  }
-
-  document.querySelectorAll("[data-current-year]").forEach(function (node) {
-    node.textContent = new Date().getFullYear();
+  menu.addEventListener('click', () => {
+    const opening = !nav.classList.contains('open');
+    setMenu(opening);
+    if (opening) nav.querySelector('a').focus();
   });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (company.open) {
+      company.open = false;
+      trigger.focus();
+    } else if (nav.classList.contains('open')) setMenu(false, true);
+  });
+  function dismiss(event) {
+    if (!header.contains(event.target)) setMenu(false);
+    else if (!company.contains(event.target)) company.open = false;
+  }
+  document.addEventListener('click', dismiss);
+  document.addEventListener('focusin', dismiss);
+  nav.addEventListener('click', event => {
+    if (event.target.closest('a')) setMenu(false);
+  });
+  compact.addEventListener('change', () => setMenu(false));
 
-  document.querySelectorAll("form[data-wa-form], #enquiry-form").forEach(function (formElement) {
-    formElement.addEventListener("submit", function (event) {
-      event.preventDefault();
-      var form = new FormData(formElement);
-      var lines = ["Hari Om Construction enquiry"];
-      form.forEach(function (value, key) {
-        if (String(value).trim()) lines.push(key.replace(/[_-]/g, " ").replace(/^./, function (letter) { return letter.toUpperCase(); }) + ": " + value);
-      });
-      window.open("https://wa.me/919717022779?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+  // Manual rotation only. The adjacent caption links to the photo credit.
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  if (slides.length) {
+    const caption = document.querySelector('.photo-caption');
+    const photos = [
+      ['inspection', 'Pipeline inspection'],
+      ['trench', 'Trench work'],
+      ['welding', 'Pipeline welding']
+    ];
+    let current = 0;
+    function change(step) {
+      current = (current + step + slides.length) % slides.length;
+      slides.forEach((slide, i) => slide.setAttribute('aria-hidden', String(i !== current)));
+      caption.href = 'gallery.html#' + photos[current][0];
+      caption.querySelector('span').textContent = photos[current][1];
+      document.querySelector('.photo-count b').textContent = String(current + 1).padStart(2, '0');
+      document.querySelector('.track').style.setProperty('--position', current);
+    }
+    document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => change(Number(b.dataset.step))));
+    document.querySelector('.photo-controls').addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        change(e.key === 'ArrowLeft' ? -1 : 1);
+      }
     });
+    const surface = document.querySelector('.hero');
+    let start;
+    surface.addEventListener('touchstart', e => { start = e.touches.length === 1 ? e.touches[0] : null; }, {passive:true});
+    surface.addEventListener('touchend', e => {
+      if (!start) return;
+      const dx = e.changedTouches[0].clientX - start.clientX;
+      const dy = e.changedTouches[0].clientY - start.clientY;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) change(dx < 0 ? 1 : -1);
+      start = null;
+    }, {passive:true});
+  }
+
+  const form = document.querySelector('form[data-enquiry], form[data-careers]');
+  if (!form) return;
+  const fields = form.elements;
+  const business = form.hasAttribute('data-enquiry');
+  const status = form.querySelector('.status');
+  const manual = form.querySelector('.manual-copy');
+  const fieldLabels = {
+    name: 'Name', phone: 'Phone', company: 'Company', email: 'Email', service: 'Service',
+    location: 'Site location', start: 'Preferred start', size: 'Approximate team size',
+    scope: 'Scope', deadline: 'Submission deadline', tender: 'Tender reference',
+    role: 'Role', experience: 'Experience'
+  };
+  if (business) {
+    const params = new URLSearchParams(location.search);
+    const request = params.get('request');
+    if (params.get('type') === 'tender') fields.type.value = 'tender';
+    const service = params.get('service');
+    if (service && Array.from(fields.service.options).some(o => o.value === service)) fields.service.value = service;
+    if (request === 'documents' || request === 'references') {
+      fields.service.value = 'documents';
+      fields.scope.value = request === 'references'
+        ? 'Please confirm what project references are available for the Kaithal gas network.'
+        : 'Please confirm which vendor registration documents are available for our tender.';
+    }
+    function showFields() {
+      const bid = fields.type.value === 'tender';
+      form.querySelectorAll('[data-tender]').forEach(row => {
+        row.hidden = !bid;
+        row.querySelector('input').disabled = !bid;
+      });
+      form.querySelector('[data-scope]').textContent = bid ? 'Bid requirements or documents *' : 'Scope of work *';
+      fields.scope.placeholder = bid ? 'Package scope, qualification requirements and documents' : 'Work required, approximate quantities and timeline';
+    }
+    fields.type.forEach(radio => radio.addEventListener('change', showFields));
+    showFields();
+    window.addEventListener('pageshow',showFields);
+  }
+  form.addEventListener('input', e => {
+    e.target.setCustomValidity('');
+    status.textContent = '';
+    if (manual) manual.hidden = true;
+  });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    for (const field of form.querySelectorAll('input[required],textarea[required]')) {
+      if (!field.value.trim()) field.setCustomValidity('Please fill in this field.');
+    }
+    const phone = fields.phone.value.trim();
+    if (!/^\+?[\d\s().-]+$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g,''))) {
+      fields.phone.setCustomValidity('Enter a valid phone number with 7 to 15 digits.');
+    }
+    if (!form.reportValidity()) return;
+    const kind = business ? (fields.type.value === 'tender' ? 'Tender enquiry' : 'Project enquiry') : 'Career enquiry';
+    const subject = kind + ' - ' + (business ? fields.service.selectedOptions[0].text : fields.role.value);
+    const lines = ['Hari Om Construction | ' + kind, ''];
+    for (const [key,value] of new FormData(form)) {
+      if (!fieldLabels[key] || !value.trim()) continue;
+      let text = value.trim();
+      if (key === 'service') text = fields.service.selectedOptions[0].text;
+      if (key === 'deadline' || key === 'start') text = text.split('-').reverse().join('/');
+      lines.push(fieldLabels[key] + ': ' + text);
+    }
+    const body = lines.join('\n');
+    const method = e.submitter?.value || 'whatsapp';
+    if (method === 'copy') {
+      try {
+        await navigator.clipboard.writeText(body);
+        status.textContent = 'Brief copied. Paste it into your preferred app.';
+      } catch {
+        manual.hidden = false;
+        manual.value = body;
+        manual.focus();
+        manual.select();
+        status.textContent = 'Copy the selected text below.';
+      }
+    } else if (method === 'email') {
+      const recipient = 'work.hariomconstructions@gmail.com';
+      status.textContent = 'If your email app does not open, write to ' + recipient + '.';
+      location.href = 'mailto:' + recipient + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    } else {
+      const url = 'https://wa.me/919717022779?text=' + encodeURIComponent(body);
+      const fallback = document.createElement('a');
+      fallback.href = url;
+      fallback.target = '_blank';
+      fallback.rel = 'noopener noreferrer';
+      fallback.textContent = 'Open the WhatsApp draft';
+      status.replaceChildren('If a new window didn’t open, use this link. ', fallback);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
   });
 })();

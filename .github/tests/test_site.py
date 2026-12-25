@@ -1,7 +1,5 @@
 """Offline integrity checks for root-level static pages. No browser, HTTP or worker."""
 
-import json
-import re
 import unittest
 from collections import defaultdict
 from datetime import date
@@ -21,6 +19,9 @@ class Page(HTMLParser):
         self.tags = defaultdict(list)
         self.ids = []
         self.refs = []
+        self.in_menu = False
+        self.menu = []
+        self.menu_text = None
         self.label = None
         self.fields = []
         self.collect = None
@@ -33,17 +34,26 @@ class Page(HTMLParser):
         self.tags[tag].append(data)
         if "id" in data:
             self.ids.append(data["id"])
+        if tag == "nav":
+            self.in_menu = data.get("id") == "nav"
+        if self.in_menu and tag == "a":
+            self.menu_text = []
+            self.menu.append((data, self.menu_text))
         for key in ("src", "href", "poster"):
             if key in data:
                 self.refs.append(data[key])
         if tag == "label":
-            self.label = ""
+            self.label = []
         if tag in ("input", "select", "textarea") and data.get("type") != "hidden":
             self.fields.append((data, self.label))
         if tag in ("title", "h1"):
             self.collect = tag
 
     def handle_endtag(self, tag):
+        if tag == "nav":
+            self.in_menu = False
+        if tag == "a":
+            self.menu_text = None
         if tag == "label":
             self.label = None
         if tag == self.collect:
@@ -53,7 +63,9 @@ class Page(HTMLParser):
         if self.collect:
             self.text[self.collect] += data
         if self.label is not None:
-            self.label += data
+            self.label.append(data)
+        if self.menu_text is not None:
+            self.menu_text.append(data)
 
 
 class Site(unittest.TestCase):
@@ -61,10 +73,9 @@ class Site(unittest.TestCase):
     def setUpClass(cls):
         cls.pages = {p.name: Page(p) for p in ROOT.glob("*.html")}
         cls.public = set(cls.pages) - {"404.html"}
-        cls.js = (ROOT / "site.js").read_text(encoding="utf-8")
         cls.files = (
             set(cls.pages)
-            | {"site.js", "styles.css", "theme.js"}
+            | {"site.js", "styles.css", "theme.js", "output/pdf/Hari-Om-Construction-Profile.pdf"}
             | {
                 p.relative_to(ROOT).as_posix()
                 for p in (ROOT / "images").rglob("*")
@@ -101,26 +112,21 @@ class Site(unittest.TestCase):
         self.assertIn("index.html", self.pages["404.html"].refs)
 
     def test_shared_navigation(self):
-        # Read the literal data and hrefs only. Never evaluate the script.
-        match = re.search(r"\bvar\s+navigation\s*=\s*(\[.*?\])\s*;", self.js, re.S)
-        self.assertIsNotNone(
-            match, "Update parser if the navigation declaration changes"
-        )
-        menu = json.loads(match.group(1))
-        self.assertCountEqual(
-            [href for _, href, _ in menu], self.public - {"index.html"}
-        )
-        for label, href, key in menu:
-            self.assertTrue(label.strip())
-            self.assertEqual(self.pages[href].tags["body"][0]["data-page"], key)
-        for href in re.findall(r'href="([^"]+)"', self.js):
-            if not href.startswith("'"):
-                self.check_ref("index.html", href)
         for name in self.public:
+            page = self.pages[name]
+            self.assertCountEqual([a["href"] for a, _ in page.menu], self.public, name)
+            current = []
+            for anchor, label in page.menu:
+                self.assertTrue("".join(label).strip(), (name, anchor))
+                if anchor.get("aria-current") == "page":
+                    current.append(anchor["href"])
+            self.assertEqual(current, [name])
+            key = "home" if name == "index.html" else Path(name).stem
+            self.assertEqual(page.tags["body"][0]["data-page"], key)
             for tag in ("header", "footer"):
                 self.assertTrue(
                     any(
-                        "site-" + tag in item.get("class", "").split()
+                        tag in item.get("class", "").split()
                         for item in self.pages[name].tags[tag]
                     ),
                     name,
@@ -172,12 +178,23 @@ class Site(unittest.TestCase):
             page = self.pages[name]
             self.assertEqual(len(page.tags["form"]), 1, name)
             self.assertTrue(page.fields, name)
-            names = set()
+            names = {}
             for field, label in page.fields:
-                self.assertTrue(label and label.strip(), (name, field.get("name")))
+                caption = "".join(label or []).strip() or field.get("aria-label", "").strip()
+                self.assertTrue(caption, (name, field.get("name")))
+                if "readonly" in field and "hidden" in field:
+                    # The fallback for copying the brief is output only.
+                    continue
                 self.assertTrue(field.get("name"))
-                self.assertNotIn(field["name"], names)
-                names.add(field["name"])
+                values = names.setdefault(field["name"], set())
+                if field.get("type") == "radio":
+                    self.assertTrue(field.get("value"))
+                    self.assertNotIn(None, values)
+                    self.assertNotIn(field["value"], values)
+                    values.add(field["value"])
+                else:
+                    self.assertFalse(values, (name, field["name"]))
+                    values.add(None)
 
     def test_sitemap(self):
         tree = ElementTree.parse(ROOT / "sitemap.xml")

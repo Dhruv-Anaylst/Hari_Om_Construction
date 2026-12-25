@@ -1,40 +1,24 @@
-(function () {
-  var root = document.documentElement;
-  var storageKey = "hari-om-theme";
-  var themeColor = document.querySelector('meta[name="theme-color"]');
-
-  function applyTheme(theme, save) {
-    var dark = theme === "dark";
-    root.setAttribute("data-theme", dark ? "dark" : "light");
-    if (document.body) document.body.setAttribute("data-theme", dark ? "dark" : "light");
-    if (themeColor) themeColor.setAttribute("content", dark ? "#111b24" : "#fffaf5");
-
-    var toggle = document.querySelector(".theme-toggle");
-    if (toggle) {
-      toggle.setAttribute("aria-pressed", String(dark));
-      toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-      var label = toggle.querySelector(".theme-toggle-label");
-      var icon = toggle.querySelector(".theme-toggle-icon");
-      if (label) label.textContent = dark ? "Light mode" : "Dark mode";
-      if (icon) icon.textContent = dark ? "☀" : "☾";
-    }
-
-    if (save) {
-      try { localStorage.setItem(storageKey, dark ? "dark" : "light"); } catch (error) {}
+// Apply the saved preference before the first paint.
+(() => {
+  const key = 'hari-om-theme';
+  const root = document.documentElement;
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  function apply(theme) {
+    const light = theme === 'light';
+    root.dataset.theme = light ? 'light' : 'dark';
+    themeColor.content = light ? '#f9fbfc' : '#0b151f';
+    const button = document.querySelector('.theme-toggle');
+    if (button) {
+      button.title = light ? 'Switch to dark mode' : 'Switch to light mode';
+      button.setAttribute('aria-label', button.title);
     }
   }
-
-  var savedTheme = "dark";
-  try { savedTheme = localStorage.getItem(storageKey) || "dark"; } catch (error) {}
-  applyTheme(savedTheme, false);
-
-  document.addEventListener("click", function (event) {
-    var toggle = event.target.closest && event.target.closest(".theme-toggle");
-    if (!toggle) return;
-    applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark", true);
-  });
-
-  document.addEventListener("DOMContentLoaded", function () {
-    applyTheme(root.getAttribute("data-theme"), false);
+  try { apply(localStorage.getItem(key)); } catch { apply('dark'); }
+  document.addEventListener('DOMContentLoaded', () => {
+    apply(root.dataset.theme);
+    document.querySelector('.theme-toggle').addEventListener('click', () => {
+      apply(root.dataset.theme === 'dark' ? 'light' : 'dark');
+      try { localStorage.setItem(key, root.dataset.theme); } catch { /* Private browsing */ }
+    });
   });
 })();

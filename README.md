@@ -21,13 +21,15 @@ The company website is built with HTML, CSS, and browser JavaScript. It presents
 - **Home** — company introduction, service overview, and contact links.
 - **About** — company profile, principles, and working approach.
 - **Services** — pipeline construction, City Gas Distribution, skilled manpower, operations and maintenance, and project coordination.
-- **Project scopes** — types of work and a project delivery flow.
+- **Projects** — the Kaithal city gas contract, its three work areas and provisional connection figure.
+- **Credentials** — GST and Udyam registration details and a way to request tender documents.
 - **Quality and safety** — the company’s quality, safety, and environmental approach.
 - **Gallery** — representative pipeline photographs with source credits.
 - **Careers** — a way to start a career enquiry.
-- **Contact** — office details and a project enquiry.
+- **Contact** — office details, project quotes and tender enquiries.
+- **[Company profile](output/pdf/Hari-Om-Construction-Profile.pdf)** — a two-page PDF with services, project experience and procurement contacts.
 
-Contact and careers forms open a pre-filled WhatsApp message for the visitor. They do not submit enquiries to a website database. Dark mode is the default; visitors can switch to light mode, and their choice is saved in the browser.
+Contact and careers forms create a draft in WhatsApp or the visitor’s email app. Visitors review the draft and send it themselves. Project and tender enquiries also offer a copy option. The website keeps no lead database. Dark mode is the default and the browser remembers the visitor’s choice when storage is available.
 
 Gallery photographs are illustrative stock images, not a verified Hari Om project portfolio. Their Pexels credits appear on the gallery page. Replace them with company-approved photographs and descriptions before presenting any image as Hari Om work.
 
@@ -96,7 +98,7 @@ Local browser storage is not a substitute for the shared database or a downloade
 
 ### PDF processing and external services
 
-PDF Studio loads the pinned `pdf-lib` browser library from jsDelivr when a PDF action is selected. The PDF file is processed in the browser and is not uploaded to the workspace API. The company website also loads fonts from Google Fonts.
+PDF Studio loads the pinned `pdf-lib` browser library from jsDelivr when a PDF action is selected. The PDF file is processed in the browser and is not uploaded to the workspace API. The public website bundles its own fonts.
 
 The optional reminder Worker sends through Resend and the WhatsApp Cloud API. Provider credentials belong in Cloudflare Worker secrets, never in source files, browser fields, or workspace records.
 
@@ -106,9 +108,11 @@ The optional reminder Worker sends through Resend and the WhatsApp Cloud API. Pr
 .
 ├── index.html, about.html, services.html, ...
 ├── styles.css                 Public-site layouts, responsive styles, and themes
-├── site.js                    Shared public header, footer, and enquiry behavior
+├── site.js                    Public navigation, photo controls and enquiry drafts
 ├── theme.js                   Saved dark/light theme preference
 ├── images/                    Website and credited gallery images
+├── fonts/                     DM Sans and Manrope web fonts and licences
+├── output/pdf/                Company profile for the public download links
 ├── office/
 │   ├── index.html             Office workspace entry point
 │   ├── office.css             Workspace layout and interface styles
@@ -142,14 +146,14 @@ On Windows, use `py -3.11` in place of `python` if needed. [GitHub Actions](.git
 
 | Change | What the tests check | What to verify manually |
 | --- | --- | --- |
-| Add or rename a page | The eight public routes match the sitemap. Shared menu destinations and active-page keys match the HTML. | Open the new route directly and use both the menu and footer to reach it. |
+| Add or rename a page | The nine public routes match the sitemap. Each page’s main menu links to all public routes and marks the current page. | Open the new route directly and use both the menu and footer to reach it. |
 | Edit content or forms | Local HTML links, fragment IDs, image references, gallery alt text, headings, page titles and wrapped field labels. | Check keyboard focus, image descriptions and the enquiry flow. Use fictional entries and stop before sending. |
 | Update shared assets | Each stylesheet or script has a consistent, nonempty `v` parameter across pages that use it. | Change the version when the file changes. The test cannot detect a stale version repeated on every page. |
 | Change search metadata | Sitemap URLs, modification date format, the sitemap pointer in robots.txt and the office exclusion. | Review page descriptions and update dates only for substantive changes. |
 
-The offline validator reads the literal navigation array in `site.js`. If the menu moves to a different format, update the parser alongside the site. It does not validate external links, rendered layout, runtime behavior or complete accessibility.
+The offline validator reads the main navigation in each HTML file. If the menu moves to a different format, update the parser alongside the site. It does not validate external links, rendered layout, runtime behavior or complete accessibility.
 
-**404 review** — The error page uses relative paths for its home link, stylesheet and theme script. Check both a single missing route and a nested path such as `/missing/page` in a preview environment. If the host preserves the nested URL, the browser can resolve these links under `/missing/`. The local file check only validates paths relative to the repository root.
+**404 review** — The hosted error page uses the website root as the base for navigation and shared assets. Check both a single missing route and a nested path such as `/missing/page` in a preview environment.
 
 ## Local preview
 
@@ -203,4 +207,4 @@ The static site has no package-managed build. Follow the offline checks with a b
 
 ## Third-party assets and licensing
 
-There is no repository-wide code license. Public visibility on GitHub does not itself grant permission to reuse the site’s code. Third-party assets remain subject to their own licenses. The current gallery has three Pexels photographs: two credited to Sergei Starostin and one to Asep Fajar Sasmita. Keep the gallery credits in place until those images are replaced. Fonts are served by Google Fonts, and the PDF library is served by jsDelivr.
+There is no repository-wide code license. Public visibility on GitHub does not itself grant permission to reuse the site’s code. Third-party assets remain subject to their own licenses. The gallery credits two Pexels photographs to Sergei Starostin and one to Asep Fajar Sasmita. The public site bundles [Manrope](fonts/manrope-OFL.txt), [DM Sans](fonts/dm-sans-OFL.txt) and [Lucide icons](images/web/lucide-LICENSE.txt). The office PDF library is served by jsDelivr.
