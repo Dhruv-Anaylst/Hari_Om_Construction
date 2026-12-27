@@ -149,6 +149,7 @@ On Windows, use `py -3.11` in place of `python` if needed. [GitHub Actions](.git
 | Add or rename a page | The nine public routes match the sitemap. Each page’s main menu links to all public routes and marks the current page. | Open the new route directly and use both the menu and footer to reach it. |
 | Edit content or forms | Local HTML links, fragment IDs, image references, gallery alt text, headings, page titles and wrapped field labels. | Check keyboard focus, image descriptions and the enquiry flow. Use fictional entries and stop before sending. |
 | Update shared assets | Each stylesheet or script has a consistent, nonempty `v` parameter across pages that use it. | Change the version when the file changes. The test cannot detect a stale version repeated on every page. |
+| Update the company icon | The public pages reference the same square PNG, and the ICO fallback exists. | Export both files from [the original mark](images/mark.svg). Keep the [favicon URL](https://hariomconstruction.in/favicon.png) stable for Search and the organization logo. |
 | Change search metadata | Sitemap URLs, modification date format, the sitemap pointer in robots.txt and the office exclusion. | Review page descriptions and update dates only for substantive changes. |
 
 The offline validator reads the main navigation in each HTML file. If the menu moves to a different format, update the parser alongside the site. It does not validate external links, rendered layout, runtime behavior or complete accessibility.

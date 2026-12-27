@@ -75,6 +75,7 @@ class Site(unittest.TestCase):
         cls.public = set(cls.pages) - {"404.html"}
         cls.files = (
             set(cls.pages)
+            | {p.name for p in ROOT.glob("favicon.*") if p.is_file()}
             | {"site.js", "styles.css", "theme.js", "output/pdf/Hari-Om-Construction-Profile.pdf"}
             | {
                 p.relative_to(ROOT).as_posix()
@@ -110,6 +111,22 @@ class Site(unittest.TestCase):
                 with self.subTest(source=name, reference=ref):
                     self.check_ref(name, ref)
         self.assertIn("index.html", self.pages["404.html"].refs)
+
+    def test_search_icon(self):
+        icon = (ROOT / "favicon.png").read_bytes()
+        self.assertEqual(icon[:8], b"\x89PNG\r\n\x1a\n")
+        width = int.from_bytes(icon[16:20], "big")
+        height = int.from_bytes(icon[20:24], "big")
+        self.assertEqual(width, height)
+        self.assertGreaterEqual(width, 112)  # Also serves as the organization logo.
+        self.assertEqual((ROOT / "favicon.ico").read_bytes()[:4], b"\x00\x00\x01\x00")
+        for name, page in self.pages.items():
+            with self.subTest(page=name):
+                icons = [tag for tag in page.tags["link"] if tag.get("rel") == "icon"]
+                self.assertEqual(len(icons), 1)
+                self.assertEqual(icons[0]["href"].lstrip("/"), "favicon.png")
+                self.assertEqual(icons[0]["type"], "image/png")
+                self.assertEqual(icons[0]["sizes"], f"{width}x{height}")
 
     def test_shared_navigation(self):
         for name in self.public:
