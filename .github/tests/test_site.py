@@ -190,6 +190,16 @@ class Site(unittest.TestCase):
                     if name == "gallery.html":
                         self.assertTrue(image["alt"].strip())
 
+    def test_contact_shortcuts_preserve_enquiry(self):
+        page = self.pages["contact.html"]
+        for name in ("head-quote", "enquiry-jump"):
+            links = [a for a in page.tags["a"] if name in a.get("class", "").split()]
+            self.assertEqual([a["href"] for a in links], ["#enquiry"])
+        form, = page.tags["form"]
+        self.assertEqual(form["id"], "enquiry")
+        self.assertEqual(form["tabindex"], "-1")
+        self.assertIn(form["aria-labelledby"], page.ids)
+
     def test_enquiry_controls_have_labels(self):
         for name in ("index.html", "careers.html", "contact.html"):
             page = self.pages[name]
