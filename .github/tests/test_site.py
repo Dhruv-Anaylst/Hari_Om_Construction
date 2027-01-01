@@ -190,6 +190,29 @@ class Site(unittest.TestCase):
                     if name == "gallery.html":
                         self.assertTrue(image["alt"].strip())
 
+    def test_shared_links_point_to_the_public_page(self):
+        for name in self.public:
+            with self.subTest(page=name):
+                tags = self.pages[name].tags
+                expected = ORIGIN + ("/" if name == "index.html" else "/" + Path(name).stem)
+                canonical = [
+                    link.get("href") for link in tags["link"] if link.get("rel") == "canonical"
+                ]
+                self.assertEqual(canonical, [expected])
+                fields = defaultdict(list)
+                for meta in tags["meta"]:
+                    fields[meta.get("property") or meta.get("name")].append(
+                        meta.get("content", "").strip()
+                    )
+                self.assertEqual(fields["og:url"], [expected])
+                self.assertEqual(fields["twitter:card"], ["summary_large_image"])
+                for field in ("og:title", "og:description", "og:image", "og:image:alt"):
+                    self.assertEqual(len(fields[field]), 1, field)
+                    self.assertTrue(fields[field][0], field)
+                image = fields["og:image"][0]
+                self.assertTrue(image.startswith(ORIGIN + "/images/"), image)
+                self.check_ref(name, image)
+
     def test_contact_shortcuts_preserve_enquiry(self):
         page = self.pages["contact.html"]
         for name in ("head-quote", "enquiry-jump"):

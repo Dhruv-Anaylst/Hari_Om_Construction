@@ -1,10 +1,14 @@
 # Hari Om Construction
 
-Source repository for the Hari Om Construction public website, private office workspace, and optional reminder service.
+[Company website](https://hariomconstruction.in/) · [Architecture](#architecture-and-data-flow) · [Offline checks](#offline-website-checks) · [Local preview](#local-preview)
 
-The repository contains three connected applications. The public website is static. The office workspace is a separate Cloudflare Pages application behind Cloudflare Access and uses Cloudflare D1 for shared data. A scheduled Cloudflare Worker can send reminders when its delivery providers are configured.
+Hari Om Construction presents its pipeline projects and prepares tender enquiries through a static website. Staff use a separate, access-controlled application for billing and project records. An optional scheduled Worker delivers reminders.
 
-[Company website](https://hariomconstruction.in/) · [Office workspace](https://tools.hariomconstruction.in/) (sign-in required) · [Reminder setup](./office-reminder-worker/README.md)
+## Follow a tender enquiry
+
+1. Start on the [projects page](https://hariomconstruction.in/projects) and review how the Kaithal scope and provisional connection count are presented.
+2. Follow the [contact form](https://hariomconstruction.in/contact#enquiry) into the [draft builder](site.js). Visitors review the prepared message in their own email or WhatsApp app before sending it.
+3. Run the [offline tests](.github/tests/test_site.py) to check the enquiry links, form labels and social previews. This review path requires no staff access or live submission.
 
 ## Live services
 
@@ -150,7 +154,7 @@ On Windows, use `py -3.11` in place of `python` if needed. [GitHub Actions](.git
 | Edit content or forms | Local HTML links, fragment IDs, image references, gallery alt text, headings, page titles and wrapped field labels. | Check keyboard focus, image descriptions and the enquiry flow. Use fictional entries and stop before sending. |
 | Update shared assets | Each stylesheet or script has a consistent, nonempty `v` parameter across pages that use it. | Change the version when the file changes. The test cannot detect a stale version repeated on every page. |
 | Update the company icon | The public pages reference the same square PNG, and the ICO fallback exists. | Export both files from [the original mark](images/mark.svg). Keep the [favicon URL](https://hariomconstruction.in/favicon.png) stable for Search and the organization logo. |
-| Change search metadata | Sitemap URLs, modification date format, the sitemap pointer in robots.txt and the office exclusion. | Review page descriptions and update dates only for substantive changes. |
+| Change search metadata | Canonical URLs match the nine public routes and social previews. Preview images resolve to local files and have descriptions. The suite also checks sitemap dates and the office exclusion in robots.txt. | Review the title, description and image together in a shared link. Update dates only for substantive changes. |
 
 The offline validator reads the main navigation in each HTML file. If the menu moves to a different format, update the parser alongside the site. It does not validate external links, rendered layout, runtime behavior or complete accessibility.
 
